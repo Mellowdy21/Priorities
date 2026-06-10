@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QA Insight Quality Score</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy:    #1a2744;
+    --purple:  #5b4fcc;
+    --purple-l:#eeedfe;
+    --teal:    #0f6e56;
+    --teal-l:  #e1f5ee;
+    --amber:   #b45309;
+    --amber-l: #fef3c7;
+    --coral:   #9b1c1c;
+    --coral-l: #fee2e2;
+    --green:   #166534;
+    --green-l: #dcfce7;
+    --blue:    #1e40af;
+    --blue-l:  #dbeafe;
+    --ink:     #111827;
+    --ink-2:   #374151;
+    --ink-3:   #6b7280;
+    --ink-4:   #9ca3af;
+    --line:    #e5e7eb;
+    --line-2:  #f3f4f6;
+    --white:   #ffffff;
+    --bg:      #f8f7f5;
+    --font:    'DM Sans', sans-serif;
+    --mono:    'DM Mono', monospace;
+    --radius:  10px;
+    --radius-lg: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .page { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--navy);
+    padding: 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .sidebar-brand { display: flex; flex-direction: column; gap: 6px; }
+  .brand-badge {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.45);
+    font-family: var(--mono);
+  }
+  .brand-title { font-size: 17px; font-weight: 600; color: #fff; line-height: 1.3; }
+
+  .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.35);
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s;
+    text-decoration: none;
+    color: rgba(255,255,255,.55);
+    font-size: 13.5px;
+    font-weight: 400;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); }
+  .nav-item.active { background: rgba(91,79,204,.45); color: #fff; font-weight: 500; }
+  .nav-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; flex-shrink: 0; opacity: .5;
+  }
+  .nav-item.active .nav-dot { opacity: 1; background: #a89ff0; }
+  .nav-score {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(255,255,255,.1);
+    padding: 1px 7px;
+    border-radius: 99px;
+    color: rgba(255,255,255,.6);
+  }
+  .nav-item.scored .nav-score { background: rgba(91,79,204,.5); color: #c4bef8; }
+
+  .sidebar-progress { margin-top: auto; }
+  .prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .prog-label { font-size: 12px; color: rgba(255,255,255,.45); }
+  .prog-count { font-family: var(--mono); font-size: 12px; color: rgba(255,255,255,.7); }
+  .prog-track {
+    height: 4px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%; background: #a89ff0; border-radius: 99px;
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── Main content ── */
+  .main { padding: 2.5rem 3rem; max-width: 900px; }
+
+  /* ── Page header ── */
+  .page-header { margin-bottom: 2rem; }
+  .page-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--purple);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+  .page-title { font-size: 28px; font-weight: 600; color: var(--navy); line-height: 1.2; margin-bottom: 6px; }
+  .page-sub { font-size: 14px; color: var(--ink-3); }
+
+  /* ── Meta form ── */
+  .meta-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+  .field-input {
+    background: var(--line-2);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: var(--font);
+    transition: border-color .15s, background .15s;
+    width: 100%;
+  }
+  .field-input:focus { outline: none; border-color: var(--purple); background: var(--white); }
+  .field-input::placeholder { color: var(--ink-4); }
+
+  .type-tabs { display: flex; gap: 4px; }
+  .type-tab {
+    flex: 1;
+    padding: 8px 6px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    font-size: 12.5px;
+    font-family: var(--font);
+    font-weight: 500;
+    color: var(--ink-3);
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+  }
+  .type-tab:hover { border-color: var(--purple); color: var(--purple); }
+  .type-tab.active {
+    background: var(--purple-l);
+    border-color: var(--purple);
+    color: var(--purple);
+  }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--ink-2); letter-spacing: .02em; text-transform: uppercase; }
+
+  /* ── Dimension card ── */
+  .dim-card {
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-lg);
+    margin-bottom: .75rem;
+    overflow: hidden;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .dim-card.active { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(91,79,204,.08); }
+  .dim-card.scored { border-color: var(--line); }
+
+  .dim-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .dim-header:hover { background: var(--line-2); }
+
+  .dim-number {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    transition: all .2s;
+  }
+
+  .dim-info { flex: 1; min-width: 0; }
+  .dim-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .dim-weight { font-size: 12px; color: var(--ink-4); margin-top: 1px; }
+
+  .dim-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .dim-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-family: var(--mono);
+    transition: all .2s;
+  }
+  .dim-chevron {
+    font-size: 18px;
+    color: var(--ink-4);
+    transition: transform .25s;
+    line-height: 1;
+  }
+  .dim-chevron.open { transform: rotate(180deg); }
+
+  .dim-body {
+    display: none;
+    border-top: 1px solid var(--line);
+    padding: 18px;
+    background: var(--line-2);
+  }
+  .dim-body.open { display: block; }
+
+  /* ── Score buttons ── */
+  .score-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-bottom: 14px; }
+  .score-btn {
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 4px;
+    cursor: pointer;
+    text-align: center;
+    background: var(--white);
+    transition: all .15s;
+    font-family: var(--font);
+    position: relative;
+    overflow: hidden;
+  }
+  .score-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  .score-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.08); }
+  .score-btn:hover::before { opacity: 1; }
+  .score-num { font-size: 20px; font-weight: 600; display: block; font-family: var(--mono); }
+  .score-lbl { font-size: 10px; font-weight: 500; display: block; margin-top: 2px; color: var(--ink-4); }
+
+  .score-btn.sel-1 { background: var(--coral-l); border-color: #fca5a5; }
+  .score-btn.sel-1 .score-num { color: var(--coral); }
+  .score-btn.sel-1 .score-lbl { color: var(--coral); }
+  .score-btn.sel-2 { background: #fff7ed; border-color: #fdba74; }
+  .score-btn.sel-2 .score-num { color: var(--amber); }
+  .score-btn.sel-2 .score-lbl { color: var(--amber); }
+  .score-btn.sel-3 { background: var(--amber-l); border-color: #fcd34d; }
+  .score-btn.sel-3 .score-num { color: var(--amber); }
+  .score-btn.sel-3 .score-lbl { color: var(--amber); }
+  .score-btn.sel-4 { background: var(--teal-l); border-color: #6ee7b7; }
+  .score-btn.sel-4 .score-num { color: var(--teal); }
+  .score-btn.sel-4 .score-lbl { color: var(--teal); }
+  .score-btn.sel-5 { background: var(--green-l); border-color: #86efac; }
+  .score-btn.sel-5 .score-num { color: var(--green); }
+  .score-btn.sel-5 .score-lbl { color: var(--green); }
+
+  /* ── Criteria box ── */
+  .criteria-wrap { margin-bottom: 14px; }
+  .criteria-label { font-size: 11px; font-weight: 600; color: var(--ink-4); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .criteria-text {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    line-height: 1.65;
+    min-height: 52px;
+    transition: all .2s;
+    border-left: 3px solid var(--line);
+  }
+  .criteria-text.c1 { border-left-color: #ef4444; background: #fff8f8; }
+  .criteria-text.c2 { border-left-color: #f97316; background: #fff8f3; }
+  .criteria-text.c3 { border-left-color: #eab308; background: #fefce8; }
+  .criteria-text.c4 { border-left-color: #10b981; background: #f0fdf8; }
+  .criteria-text.c5 { border-left-color: #22c55e; background: #f0fdf4; }
+
+  /* ── Notes ── */
+  .notes-label { font-size: 11px; font-weight: 600; color: var(--ink-4); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .notes-ta {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    padding: 9px 12px;
+    font-size: 13.5px;
+    font-family: var(--font);
+    color: var(--ink);
+    resize: vertical;
+    min-height: 60px;
+    line-height: 1.55;
+    transition: border-color .15s;
+  }
+  .notes-ta:focus { outline: none; border-color: var(--purple); }
+  .notes-ta::placeholder { color: var(--ink-4); }
+
+  /* ── Summary card ── */
+  .summary-card {
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+  .summary-card.visible { display: block; animation: slideIn .3s ease; }
+  @keyframes slideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  .summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .summary-title { font-size: 13px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+
+  .summary-body { padding: 18px; }
+  .sum-rows { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+  .sum-row { display: flex; align-items: center; gap: 10px; }
+  .sum-name { font-size: 12.5px; color: var(--ink-3); width: 195px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sum-bar-wrap { flex: 1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .sum-bar { height: 100%; border-radius: 99px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+  .sum-weight { font-size: 11px; color: var(--ink-4); font-family: var(--mono); width: 28px; text-align: right; flex-shrink: 0; }
+  .sum-val { font-size: 13px; font-weight: 600; font-family: var(--mono); width: 20px; text-align: right; flex-shrink: 0; }
+
+  .total-section {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .total-left { display: flex; flex-direction: column; gap: 5px; }
+  .total-label { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+  .total-right { text-align: right; }
+  .total-score-wrap { display: flex; align-items: baseline; gap: 4px; justify-content: flex-end; }
+  .total-score { font-size: 36px; font-weight: 600; font-family: var(--mono); color: var(--navy); }
+  .total-max { font-size: 16px; color: var(--ink-4); font-family: var(--mono); }
+  .total-note { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+
+  .rating-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+  .rating-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* ── Feedback section ── */
+  .feedback-card {
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .feedback-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .fb-box { border-radius: 10px; padding: 12px 14px; }
+  .fb-box-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .fb-ta {
+    width: 100%; border: none; background: transparent;
+    font-size: 13.5px; font-family: var(--font);
+    color: var(--ink); resize: vertical; min-height: 60px;
+    line-height: 1.55; padding: 0;
+  }
+  .fb-ta:focus { outline: none; }
+  .fb-ta::placeholder { color: var(--ink-4); }
+
+  .action-box { border: 1.5px solid #fca5a5; background: var(--coral-l); border-radius: 10px; padding: 12px 14px; }
+  .action-box-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--coral); margin-bottom: 8px; }
+  .checks { display: flex; gap: 8px; flex-wrap: wrap; }
+  .check-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--ink-2); cursor: pointer;
+    padding: 4px 10px; border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    transition: all .15s;
+    user-select: none;
+  }
+  .check-label:has(input:checked) {
+    background: var(--coral-l);
+    border-color: #fca5a5;
+    color: var(--coral);
+  }
+  .check-label input { display: none; }
+
+  /* ── Action bar ── */
+  .action-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: var(--font);
+    cursor: pointer;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    color: var(--ink);
+    transition: all .15s;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--line-2); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+  }
+  .btn-primary:hover { background: #1e3158; border-color: #1e3158; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--ink-3); }
+  .btn-ghost:hover { background: var(--line-2); color: var(--ink); }
+  .btn-sheet {
+    background: var(--green-l);
+    border-color: #86efac;
+    color: var(--green);
+  }
+  .btn-sheet:hover { background: #bbf7d0; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    transform: translateY(10px);
+    opacity: 0;
+    transition: all .25s;
+    z-index: 100;
+    max-width: 340px;
+  }
+  .toast.show { transform: none; opacity: 1; }
+  .toast.success { background: var(--green-l); color: var(--green); border: 1px solid #86efac; }
+  .toast.error   { background: var(--coral-l); color: var(--coral); border: 1px solid #fca5a5; }
+  .toast.loading { background: var(--blue-l);  color: var(--blue);  border: 1px solid #93c5fd; }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 15px; height: 15px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .page { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; }
+    .main { padding: 1.5rem; }
+    .meta-grid { grid-template-columns: 1fr; }
+    .feedback-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-badge">Big Swing 1 · Measurable outcome</div>
+      <div class="brand-title">QA Insight Quality Score</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">6 Dimensions</div>
+      <div id="nav-items"></div>
+    </nav>
+
+    <div class="sidebar-progress">
+      <div class="prog-header">
+        <span class="prog-label">Progress</span>
+        <span class="prog-count" id="prog-count">0 / 6</span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <div class="page-header">
+      <div class="page-eyebrow">QA Manager · Assessment Rubric</div>
+      <div class="page-title">Insight Quality Assessment</div>
+      <div class="page-sub">Score each dimension 1–5. Results are saved to the team tracker in Google Sheets.</div>
+    </div>
+
+    <!-- Meta -->
+    <div class="meta-card">
+      <div class="meta-grid">
+        <div class="field">
+          <label class="field-label" for="qa-name">QA name</label>
+          <input class="field-input" id="qa-name" type="text" placeholder="Team member name" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="report-topic">Report / insight topic</label>
+          <input class="field-input" id="report-topic" type="text" placeholder="e.g. Upskilling trend analysis" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="assess-date">Assessment date</label>
+          <input class="field-input" id="assess-date" type="date" />
+        </div>
+        <div class="field">
+          <label class="field-label">Assessment type</label>
+          <div class="type-tabs">
+            <button class="type-tab active" onclick="setType(this,'Baseline')">Baseline</button>
+            <button class="type-tab" onclick="setType(this,'Monthly')">Monthly</button>
+            <button class="type-tab" onclick="setType(this,'Re-assess')">Re-assess</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dimensions -->
+    <div class="section-header">
+      <div class="section-title">Scoring dimensions</div>
+    </div>
+    <div id="dims-container"></div>
+
+    <!-- Summary -->
+    <div class="summary-card" id="summary">
+      <div class="summary-header">
+        <div class="summary-title">Score summary</div>
+        <div id="rating-chip-wrap"></div>
+      </div>
+      <div class="summary-body">
+        <div class="sum-rows" id="sum-rows"></div>
+        <div class="total-section">
+          <div class="total-left">
+            <div class="total-label">Weighted total score</div>
+          </div>
+          <div class="total-right">
+            <div class="total-score-wrap">
+              <span class="total-score" id="total-score">—</span>
+              <span class="total-max">/ 5.0</span>
+            </div>
+            <div class="total-note" id="total-note"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    <div class="feedback-card">
+      <div class="section-header" style="margin-bottom:1rem">
+        <div class="section-title">Manager feedback</div>
+      </div>
+      <div class="feedback-grid">
+        <div class="fb-box" style="background:#f0fdf4;border:1px solid #86efac;">
+          <div class="fb-box-label" style="color:var(--green)">Strengths</div>
+          <textarea class="fb-ta" id="strengths" placeholder="What was done well in this insight report..."></textarea>
+        </div>
+        <div class="fb-box" style="background:#fefce8;border:1px solid #fcd34d;">
+          <div class="fb-box-label" style="color:var(--amber)">Development focus</div>
+          <textarea class="fb-ta" id="dev-focus" placeholder="Specific tool or skill to improve..."></textarea>
+        </div>
+      </div>
+      <div class="action-box">
+        <div class="action-box-label">Required action (if score below 3.5)</div>
+        <div class="checks" id="action-checks">
+          <label class="check-label"><input type="checkbox" value="No action required" /> No action required</label>
+          <label class="check-label"><input type="checkbox" value="Coaching session" /> Coaching session</label>
+          <label class="check-label"><input type="checkbox" value="Re-apply tool" /> Re-apply tool</label>
+          <label class="check-label"><input type="checkbox" value="Revise and resubmit" /> Revise and resubmit</label>
+          <label class="check-label"><input type="checkbox" value="IDP update" /> IDP update</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-bar">
+      <button class="btn btn-primary" id="submit-btn" onclick="submitAssessment()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+        Submit & save to Sheets
+      </button>
+      <a class="btn btn-sheet" href="https://docs.google.com/spreadsheets/d/10wO8xY4Gh0g-JdyIOGMNcSi1lU3G-4yG_RVgKmJ6xfc/edit" target="_blank">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Open tracker sheet
+      </a>
+      <button class="btn btn-ghost" onclick="clearForm()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+        Clear form
+      </button>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Data ───────────────────────────────────────────────────────────────
+const SHEET_ID  = "10wO8xY4Gh0g-JdyIOGMNcSi1lU3G-4yG_RVgKmJ6xfc";
+const TAB_NAME  = "QA Insight Assessments";
+const HEADERS   = [
+  "Timestamp","QA Name","Report Topic","Assessment Type","Assessment Date",
+  "D1 Problem Statement (15%)","D2 Data & Tool (20%)","D3 Analysis Depth (20%)",
+  "D4 Root Cause & Impact (20%)","D5 Recommendation (15%)","D6 Clarity (10%)",
+  "Weighted Total","Rating",
+  "Strengths","Development Focus","Required Actions",
+  "D1 Notes","D2 Notes","D3 Notes","D4 Notes","D5 Notes","D6 Notes"
+];
+
+const DIMS = [
+  {
+    id:"d1", name:"Problem / observation statement", weight:15,
+    accent:"#ef4444", accentBg:"#fee2e2", navColor:"#dc2626",
+    criteria:{
+      1:"No problem statement. Issue is implied or embedded without being explicitly named.",
+      2:"Label only (e.g. 'High AHT') — no definition, scope, or observable evidence.",
+      3:"Described but vague — too broad, or lacks data to define the size of the issue.",
+      4:"Clear and specific with minor gaps in scope. One small clarification might be needed.",
+      5:"Precise, observable, and scoped (who, what, when, volume). No follow-up questions needed."
+    }
+  },
+  {
+    id:"d2", name:"Data used & tool selection", weight:20,
+    accent:"#f97316", accentBg:"#fff7ed", navColor:"#ea580c",
+    criteria:{
+      1:"No QC tool used. Findings based on observation or recall only — no data.",
+      2:"Insufficient or anecdotal data. Tool used but misapplied in a way that distorts findings.",
+      3:"Relevant but limited data. Tool may not be the best choice, or has notable application errors.",
+      4:"Correct tool, mostly sufficient data. Minor application errors that don't change the conclusion.",
+      5:"Current, relevant, sufficient data. Correct QC tool applied correctly with no errors."
+    }
+  },
+  {
+    id:"d3", name:"Analysis depth", weight:20,
+    accent:"#8b5cf6", accentBg:"#ede9fe", navColor:"#7c3aed",
+    criteria:{
+      1:"No analysis. Report is a data dump or copy of raw audit results without synthesis.",
+      2:"Lists findings without interpretation. No attempt to identify cause or trend.",
+      3:"Mostly descriptive — tells what happened but stops there. Some attempt to explain why, unsupported.",
+      4:"Goes beyond description. Trend or pattern identified with a partial cause hypothesis.",
+      5:"Structured method (5 Whys, Fishbone, Pareto) used. Root cause identified and supported."
+    }
+  },
+  {
+    id:"d4", name:"Root cause & business impact", weight:20,
+    accent:"#059669", accentBg:"#d1fae5", navColor:"#047857",
+    criteria:{
+      1:"Findings presented as isolated incidents — no systemic link or business consequence.",
+      2:"No root cause. Business impact absent or stated as self-evident without explanation.",
+      3:"Root cause implied or partially explored. Impact mentioned but generic, without specifics.",
+      4:"Root cause identified with reasonable evidence. Impact described clearly, even if not quantified.",
+      5:"Structural root cause clearly identified. Impact quantified or linked to a metric (AHT, CCR, escalations)."
+    }
+  },
+  {
+    id:"d5", name:"Recommendation quality", weight:15,
+    accent:"#16a34a", accentBg:"#dcfce7", navColor:"#15803d",
+    criteria:{
+      1:"No recommendation. Report ends at findings with no proposed action.",
+      2:"Recommendation present but doesn't connect logically to the finding or root cause.",
+      3:"Generic recommendation (e.g. 'improve coaching') — no action steps or ownership.",
+      4:"Clear and actionable, tied to the finding. May lack a specific owner or success metric.",
+      5:"Specific, actionable, addresses root cause. Includes proposed owner and measurable success indicator."
+    }
+  },
+  {
+    id:"d6", name:"Clarity & stakeholder readiness", weight:10,
+    accent:"#2563eb", accentBg:"#dbeafe", navColor:"#1d4ed8",
+    criteria:{
+      1:"Unusable without a full verbal debrief from the QA.",
+      2:"Hard to follow. Key information missing or in wrong order. Needs significant re-explanation.",
+      3:"Readable but requires QA to walk the stakeholder through it. Structure inconsistent.",
+      4:"Mostly clear with minor gaps. One follow-up question might be needed from stakeholder.",
+      5:"Self-contained. A non-QA stakeholder can read it, understand the issue, and act immediately."
+    }
+  }
+];
+
+const LABELS = ["","Not yet","Beginning","Developing","Proficient","Expert"];
+const SCORE_COLORS = ["","#dc2626","#ea580c","#ca8a04","#0f6e56","#15803d"];
+
+const scores = {}, notes = {};
+let assessType = "Baseline";
+
+// ── Rating ───────────────────────────────────────────────────────────
+function getRating(s) {
+  if (!s) return { label:"Not scored", bg:"#f3f4f6", fg:"#6b7280", action:"Complete all 6 dimensions." };
+  if (s >= 4.5) return { label:"Outstanding", bg:"#dcfce7", fg:"#15803d", action:"Share as team exemplar. No revision required." };
+  if (s >= 3.5) return { label:"Proficient",  bg:"#d1fae5", fg:"#047857", action:"Minor coaching notes only. Cleared for stakeholder submission." };
+  if (s >= 2.5) return { label:"Developing",  bg:"#fef3c7", fg:"#b45309", action:"Written feedback within 48 hrs. Revision required before submission." };
+  if (s >= 1.5) return { label:"Beginning",   bg:"#fee2e2", fg:"#9b1c1c", action:"Revision required. Blocked from stakeholder submission." };
+  return              { label:"Not yet",      bg:"#fee2e2", fg:"#7f1d1d", action:"One-on-one session required. IDP flag raised." };
+}
+
+// ── Build sidebar nav ─────────────────────────────────────────────────
+function buildNav() {
+  document.getElementById("nav-items").innerHTML = DIMS.map((d, i) => `
+    <div class="nav-item" id="nav-${d.id}" onclick="scrollToDim('${d.id}')">
+      <div class="nav-dot" style="background:${d.navColor}"></div>
+      <span>${d.name}</span>
+      <span class="nav-score" id="nav-score-${d.id}">—</span>
+    </div>
+  `).join("");
+}
+
+function updateNav() {
+  let n = 0;
+  DIMS.forEach(d => {
+    const s = scores[d.id];
+    const navItem  = document.getElementById("nav-"+d.id);
+    const navScore = document.getElementById("nav-score-"+d.id);
+    if (s) {
+      navItem.classList.add("scored");
+      navScore.textContent = s;
+      n++;
+    } else {
+      navItem.classList.remove("scored");
+      navScore.textContent = "—";
+    }
+  });
+  document.getElementById("prog-count").textContent = n + " / 6";
+  document.getElementById("prog-fill").style.width = (n/6*100) + "%";
+}
+
+function scrollToDim(id) {
+  document.getElementById("card-"+id)?.scrollIntoView({ behavior:"smooth", block:"center" });
+  toggleOpen(id, true);
+}
+
+// ── Build dimension cards ─────────────────────────────────────────────
+function buildDims() {
+  document.getElementById("dims-container").innerHTML = DIMS.map((d, i) => `
+    <div class="dim-card" id="card-${d.id}">
+      <div class="dim-header" onclick="toggleOpen('${d.id}')">
+        <div class="dim-number" id="num-${d.id}" style="background:${d.accentBg};color:${d.accent};">${i+1}</div>
+        <div class="dim-info">
+          <div class="dim-name">${d.name}</div>
+          <div class="dim-weight">${d.weight}% of total score</div>
+        </div>
+        <div class="dim-status">
+          <div class="dim-badge" id="badge-${d.id}" style="background:#f3f4f6;color:#9ca3af;">Not scored</div>
+          <div class="dim-chevron${i===0?" open":""}" id="chev-${d.id}">⌄</div>
+        </div>
+      </div>
+      <div class="dim-body${i===0?" open":""}" id="body-${d.id}">
+        <div class="score-grid">
+          ${[1,2,3,4,5].map(s => `
+            <button class="score-btn" id="sb-${d.id}-${s}" data-dim="${d.id}" data-score="${s}"
+              onclick="scoreCard('${d.id}',${s})" aria-label="Score ${s} — ${LABELS[s]}">
+              <span class="score-num">${s}</span>
+              <span class="score-lbl">${LABELS[s]}</span>
+            </button>
+          `).join("")}
+        </div>
+        <div class="criteria-wrap">
+          <div class="criteria-label">Criteria for selected score</div>
+          <div class="criteria-text" id="crit-${d.id}">Select a score above to see the criteria for that level.</div>
+        </div>
+        <div class="notes-label">Assessor notes</div>
+        <textarea class="notes-ta" id="notes-${d.id}"
+          placeholder="Specific observations to support the score..."
+          oninput="notes['${d.id}']=this.value"></textarea>
+      </div>
+    </div>
+  `).join("");
+}
+
+function toggleOpen(id, forceOpen) {
+  const body = document.getElementById("body-"+id);
+  const chev = document.getElementById("chev-"+id);
+  const isOpen = body.classList.contains("open");
+  const shouldOpen = forceOpen !== undefined ? forceOpen : !isOpen;
+  body.classList.toggle("open", shouldOpen);
+  chev.classList.toggle("open", shouldOpen);
+}
+
+// ── Score a card ──────────────────────────────────────────────────────
+function scoreCard(dimId, s) {
+  scores[dimId] = s;
+  const dim = DIMS.find(d => d.id === dimId);
+
+  // Update score buttons
+  [1,2,3,4,5].forEach(n => {
+    const btn = document.getElementById(`sb-${dimId}-${n}`);
+    btn.className = "score-btn" + (n===s ? " sel-"+s : "");
+  });
+
+  // Update criteria
+  const crit = document.getElementById("crit-"+dimId);
+  crit.textContent = dim.criteria[s];
+  crit.className = "criteria-text c"+s;
+
+  // Update badge
+  const badge = document.getElementById("badge-"+dimId);
+  const colors = {1:["#fee2e2","#9b1c1c"],2:["#fff7ed","#c2410c"],3:["#fef3c7","#b45309"],4:["#d1fae5","#047857"],5:["#dcfce7","#15803d"]};
+  const [bg,fg] = colors[s];
+  badge.style.background = bg; badge.style.color = fg;
+  badge.textContent = s+" — "+LABELS[s];
+
+  // Dim card accent
+  const card = document.getElementById("card-"+dimId);
+  card.classList.add("scored");
+
+  // Auto-advance to next unsored dim
+  const nextDim = DIMS.find(d => !scores[d.id] && d.id !== dimId);
+  if (nextDim) setTimeout(() => { toggleOpen(dimId, false); scrollToDim(nextDim.id); }, 350);
+
+  updateNav();
+  updateSummary();
+}
+
+// ── Summary ───────────────────────────────────────────────────────────
+function updateSummary() {
+  const n = Object.keys(scores).length;
+  if (!n) { document.getElementById("summary").classList.remove("visible"); return; }
+  document.getElementById("summary").classList.add("visible");
+
+  let total = 0;
+  document.getElementById("sum-rows").innerHTML = DIMS.map(d => {
+    const s = scores[d.id] || 0;
+    total += s * (d.weight / 100);
+    const pct = s ? (s/5*100) : 0;
+    return `
+      <div class="sum-row">
+        <div class="sum-name">${d.name}</div>
+        <div class="sum-bar-wrap">
+          <div class="sum-bar" style="width:${pct}%;background:${s?SCORE_COLORS[s]:"#e5e7eb"}"></div>
+        </div>
+        <div class="sum-weight">${d.weight}%</div>
+        <div class="sum-val" style="color:${s?SCORE_COLORS[s]:"#9ca3af"}">${s||"—"}</div>
+      </div>
+    `;
+  }).join("");
+
+  if (n === 6) {
+    const r = getRating(total);
+    document.getElementById("total-score").textContent = total.toFixed(2);
+    document.getElementById("total-score").style.color = r.fg;
+    document.getElementById("total-note").textContent = r.action;
+    document.getElementById("rating-chip-wrap").innerHTML = `
+      <div class="rating-chip" style="background:${r.bg};color:${r.fg}">
+        <div class="rating-dot"></div>${r.label}
+      </div>`;
+  } else {
+    document.getElementById("total-score").textContent = "—";
+    document.getElementById("total-score").style.color = "#111827";
+    document.getElementById("total-note").textContent = n+" of 6 dimensions scored";
+    document.getElementById("rating-chip-wrap").innerHTML = "";
+  }
+}
+
+// ── Type selector ─────────────────────────────────────────────────────
+function setType(btn, t) {
+  assessType = t;
+  document.querySelectorAll(".type-tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type, loading) {
+  const t = document.getElementById("toast");
+  t.className = "toast show " + type;
+  t.innerHTML = (loading ? '<div class="spinner"></div>' : "") + msg;
+  clearTimeout(toastTimer);
+  if (!loading) toastTimer = setTimeout(() => t.classList.remove("show"), 5000);
+}
+
+// ── Submit ────────────────────────────────────────────────────────────
+async function submitAssessment() {
+  const name  = document.getElementById("qa-name").value.trim();
+  const topic = document.getElementById("report-topic").value.trim();
+  const date  = document.getElementById("assess-date").value;
+  const n     = Object.keys(scores).length;
+
+  if (!name)  { showToast("Please enter the QA team member's name.", "error"); return; }
+  if (n < 6)  { if (!confirm(`Only ${n} of 6 dimensions scored. Submit anyway?`)) return; }
+
+  let total = 0;
+  DIMS.forEach(d => { total += (scores[d.id] || 0) * (d.weight / 100); });
+  const ratingLabel = n === 6 ? getRating(total).label : "Incomplete";
+  const strengths   = document.getElementById("strengths").value.trim();
+  const devFocus    = document.getElementById("dev-focus").value.trim();
+  const actions     = [...document.querySelectorAll("#action-checks input:checked")].map(c => c.value).join("; ");
+  const ts          = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" });
+
+  const row = [
+    ts, name, topic, assessType, date,
+    scores.d1||"", scores.d2||"", scores.d3||"", scores.d4||"", scores.d5||"", scores.d6||"",
+    n === 6 ? total.toFixed(2) : "", ratingLabel,
+    strengths, devFocus, actions,
+    notes.d1||"", notes.d2||"", notes.d3||"", notes.d4||"", notes.d5||"", notes.d6||""
+  ];
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  showToast("Saving to Google Sheets...", "loading", true);
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: `You are a Google Sheets assistant. Use the Google Sheets MCP to append a row to a spreadsheet.
+Spreadsheet ID: ${SHEET_ID}
+Tab name: "${TAB_NAME}"
+
+Steps:
+1. Check if tab "${TAB_NAME}" exists. If not, create it and write these headers in row 1: ${JSON.stringify(HEADERS)}
+2. Append the provided data row to the next empty row.
+
+Respond ONLY with valid JSON: {"success": true, "message": "Row appended to row N"} or {"success": false, "message": "reason"}`,
+        messages: [{
+          role: "user",
+          content: `Append this assessment row to the sheet:\n${JSON.stringify(row)}`
+        }],
+        mcp_servers: [
+          { type: "url", url: "https://drivemcp.googleapis.com/mcp/v1", name: "google-drive" }
+        ]
+      })
+    });
+
+    const data  = await resp.json();
+    const text  = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+    let result  = { success: false, message: "No parseable response" };
+    try { const m = text.match(/\{[\s\S]*?\}/); if (m) result = JSON.parse(m[0]); } catch(e) {}
+
+    if (result.success) {
+      showToast("Saved to Google Sheets ✓", "success");
+      clearForm(true);
+    } else {
+      showToast("Sheet error: " + result.message, "error");
+    }
+  } catch (e) {
+    showToast("Connection error — " + e.message, "error");
+  }
+
+  btn.disabled = false;
+}
+
+// ── Clear form ────────────────────────────────────────────────────────
+function clearForm(silent) {
+  if (!silent && !confirm("Clear all scores and reset the form?")) return;
+  Object.keys(scores).forEach(k => delete scores[k]);
+  Object.keys(notes).forEach(k => delete notes[k]);
+  ["qa-name","report-topic","strengths","dev-focus"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = "";
+  });
+  document.getElementById("assess-date").valueAsDate = new Date();
+  document.querySelectorAll("#action-checks input").forEach(c => c.checked = false);
+  document.querySelectorAll(".type-tab").forEach((b,i) => b.classList.toggle("active", i===0));
+  assessType = "Baseline";
+  buildDims();
+  updateNav();
+  updateSummary();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+document.getElementById("assess-date").valueAsDate = new Date();
+buildNav();
+buildDims();
+updateSummary();
+</script>
+</body>
+</html>
